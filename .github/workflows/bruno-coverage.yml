@@ -18,10 +18,10 @@ jobs:
   bruno-coverage:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2.9.2
 
       - name: Dump OpenAPI from code
         run: |
@@ -32,7 +32,7 @@ jobs:
       - name: Checkout Bruno collections (same-name branch)
         id: bruno_same
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ env.BRUNO_REPO }}
           ref: ${{ github.head_ref }}
@@ -40,7 +40,7 @@ jobs:
 
       - name: Checkout Bruno collections (fall back to main)
         if: steps.bruno_same.outcome != 'success'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ env.BRUNO_REPO }}
           ref: main
