@@ -1,0 +1,55 @@
+name: bruno-coverage
+
+# Fails the PR if an API operation has no Bruno request in the central collections repo.
+# One-time setup:
+#   1. Create a read-only deploy key on the collections repo.
+#   2. Store its private half in this repo as secret BRUNO_DEPLOY_KEY.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  BRUNO_REPO: sarunchatz-max/bruno-demo-collections
+  BRUNO_SERVICE_DIR: demo-webapi        # folder name inside the collections repo
+  BRUNO_REQUIRE_ASSERT: warn            # true | warn | false
+
+jobs:
+  bruno-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Dump OpenAPI from code
+        run: |
+          cargo run --quiet --bin openapi-dump > openapi.json
+          jq -e '.paths' openapi.json > /dev/null
+
+      # Prefer a branch with the same name as this PR's branch, so both PRs can be reviewed together.
+      - name: Checkout Bruno collections (same-name branch)
+        id: bruno_same
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BRUNO_REPO }}
+          ref: ${{ github.head_ref }}
+          ssh-key: ${{ secrets.BRUNO_DEPLOY_KEY }}
+          path: bruno-collections
+
+      - name: Checkout Bruno collections (fall back to main)
+        if: steps.bruno_same.outcome != 'success'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BRUNO_REPO }}
+          ref: main
+          ssh-key: ${{ secrets.BRUNO_DEPLOY_KEY }}
+          path: bruno-collections
+
+      - name: Check coverage
+        run: |
+          bash bruno-collections/ci/check-bruno-coverage.sh \
+            openapi.json "bruno-collections/${BRUNO_SERVICE_DIR}" .bruno-baseline

@@ -1,0 +1,22 @@
+[package]
+name = "demo-webapi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "demo_webapi"
+path = "src/lib.rs"
+
+[[bin]]
+name = "demo-webapi"
+path = "src/main.rs"
+
+[[bin]]
+name = "openapi-dump"
+path = "src/bin/openapi-dump.rs"
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+utoipa = "5"
