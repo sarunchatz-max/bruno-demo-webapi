@@ -54,9 +54,20 @@ pub async fn create_account(Json(new): Json<NewAccount>) -> (StatusCode, Json<Ac
     (StatusCode::CREATED, Json(Account { id: 2, owner: new.owner }))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/accounts/{id}",
+    params(("id" = u32, Path, description = "Account id")),
+    request_body = NewAccount,
+    responses((status = 200, description = "Updated", body = Account))
+)]
+pub async fn patch_account(Path(id): Path<u32>, Json(new): Json<NewAccount>) -> Json<Account> {
+    Json(Account { id, owner: new.owner })
+}
+
 #[derive(OpenApi)]
 #[openapi(
-    paths(list_accounts, get_account, create_account),
+    paths(list_accounts, get_account, create_account, patch_account),
     components(schemas(Account, NewAccount))
 )]
 pub struct ApiDoc;
@@ -64,5 +75,5 @@ pub struct ApiDoc;
 pub fn router() -> Router {
     Router::new()
         .route("/accounts", get(list_accounts).post(create_account))
-        .route("/accounts/{id}", get(get_account))
+        .route("/accounts/{id}", get(get_account).patch(patch_account))
 }
