@@ -54,9 +54,19 @@ pub async fn create_account(Json(new): Json<NewAccount>) -> (StatusCode, Json<Ac
     (StatusCode::CREATED, Json(Account { id: 2, owner: new.owner }))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/accounts/{id}",
+    params(("id" = u32, Path, description = "Account id")),
+    responses((status = 204, description = "Deleted"))
+)]
+pub async fn delete_account(Path(_id): Path<u32>) -> StatusCode {
+    StatusCode::NO_CONTENT
+}
+
 #[derive(OpenApi)]
 #[openapi(
-    paths(list_accounts, get_account, create_account),
+    paths(list_accounts, get_account, create_account, delete_account),
     components(schemas(Account, NewAccount))
 )]
 pub struct ApiDoc;
@@ -64,5 +74,5 @@ pub struct ApiDoc;
 pub fn router() -> Router {
     Router::new()
         .route("/accounts", get(list_accounts).post(create_account))
-        .route("/accounts/{id}", get(get_account))
+        .route("/accounts/{id}", get(get_account).delete(delete_account))
 }
