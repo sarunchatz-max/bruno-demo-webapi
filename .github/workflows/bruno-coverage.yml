@@ -1,9 +1,8 @@
 name: bruno-coverage
 
 # Fails the PR if an API operation has no Bruno request in the central collections repo.
-# One-time setup:
-#   1. Create a read-only deploy key on the collections repo.
-#   2. Store its private half in this repo as secret BRUNO_DEPLOY_KEY.
+# The collections repo is public, so no credentials are needed to read it.
+# For a private collections repo, add a read-only deploy key and pass it as `ssh-key:` to both checkout steps.
 
 on:
   pull_request:
@@ -37,7 +36,6 @@ jobs:
         with:
           repository: ${{ env.BRUNO_REPO }}
           ref: ${{ github.head_ref }}
-          ssh-key: ${{ secrets.BRUNO_DEPLOY_KEY }}
           path: bruno-collections
 
       - name: Checkout Bruno collections (fall back to main)
@@ -46,7 +44,6 @@ jobs:
         with:
           repository: ${{ env.BRUNO_REPO }}
           ref: main
-          ssh-key: ${{ secrets.BRUNO_DEPLOY_KEY }}
           path: bruno-collections
 
       - name: Check coverage
