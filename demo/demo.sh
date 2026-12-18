@@ -152,7 +152,12 @@ cmd_reset() {
   for repo in "$API" "$BRUNO"; do
     n=$(gh api "repos/$OWNER/$repo/pulls?head=$OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
     if [ -n "$n" ]; then gh api -X PATCH "repos/$OWNER/$repo/pulls/$n" -f state=closed --silent; echo "closed $repo #$n"; fi
-    gh api -X DELETE "repos/$OWNER/$repo/git/refs/heads/$BRANCH" --silent 2>/dev/null && echo "deleted $repo:$BRANCH" || true
+    if gh api -X DELETE "repos/$OWNER/$repo/git/refs/heads/$BRANCH" --silent 2>/dev/null; then
+      echo "deleted $repo:$BRANCH"
+    else  # fall back to git (e.g. when the API path is restricted)
+      prep "$repo" 2>/dev/null || true
+      git -C "$WORK/$repo" push -q origin --delete "$BRANCH" 2>/dev/null && echo "deleted $repo:$BRANCH" || true
+    fi
   done
   rm -rf "$WORK"
   echo "Clean. Ready for a fresh demo."
