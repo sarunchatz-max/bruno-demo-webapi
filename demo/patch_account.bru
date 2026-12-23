@@ -1,0 +1,20 @@
+meta {
+  name: Patch account
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/accounts/1
+  body: json
+  auth: none
+}
+
+body:json {
+  { "owner": "carol" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.owner: eq carol
+}

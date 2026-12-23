@@ -2,7 +2,7 @@ name: bruno-coverage
 
 # Fails the PR if an API operation has no Bruno request in the central collections repo.
 # The collections repo is public, so no credentials are needed to read it.
-# For a private collections repo, add a read-only deploy key and pass it as `ssh-key:` to both checkout steps.
+# For a private collections repo, add a read-only deploy key and pass it as `ssh-key:` to the checkout step (and use `git ls-remote` with the same key).
 
 on:
   pull_request:
@@ -29,21 +29,24 @@ jobs:
           jq -e '.paths' openapi.json > /dev/null
 
       # Prefer a branch with the same name as this PR's branch, so both PRs can be reviewed together.
-      - name: Checkout Bruno collections (same-name branch)
-        id: bruno_same
-        continue-on-error: true
-        uses: actions/checkout@v6
-        with:
-          repository: ${{ env.BRUNO_REPO }}
-          ref: ${{ github.head_ref }}
-          path: bruno-collections
+      # Check that it exists first, so a missing branch falls back to main quietly (no failed checkout, no retries).
+      - name: Pick Bruno collections ref
+        id: bruno_ref
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=main
+          if [ -n "$HEAD_REF" ] && git ls-remote --exit-code --heads "https://github.com/${BRUNO_REPO}.git" "$HEAD_REF" > /dev/null 2>&1; then
+            ref="$HEAD_REF"
+          fi
+          echo "Using Bruno collections ref: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout Bruno collections (fall back to main)
-        if: steps.bruno_same.outcome != 'success'
+      - name: Checkout Bruno collections
         uses: actions/checkout@v6
         with:
           repository: ${{ env.BRUNO_REPO }}
-          ref: main
+          ref: ${{ steps.bruno_ref.outputs.ref }}
           path: bruno-collections
 
       - name: Check coverage
